@@ -17,6 +17,9 @@ from mediapipe.tasks.python import text
 
 from importlib.resources import as_file
 
+from ..search.models import SearchResult
+
+
 def get_path_str(resource)->str:
     with as_file(resource) as path:
         return str(path)
@@ -43,9 +46,9 @@ def fetch_content(url: str, timeout: int = 5) -> Optional[str]:
         print(f"Error fetching {url}: {type(e).__name__} - {str(e)}")
         return None
 
-def fetch_all_content(results: List[Dict]) -> List[str]:
+def fetch_all_content(results: List[SearchResult]) -> List[str]:
     """Fetch content from all URLs using a thread pool."""
-    urls = [site['href'] for site in results if site.get('href')]
+    urls = [result.url for result in results if result.url]
     
     # parallelize requests
     with ThreadPoolExecutor(max_workers=5) as executor:

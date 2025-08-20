@@ -21,8 +21,19 @@ email = "info@nkapila.me"
 requires = [ "hatchling"]
 build-backend = "hatchling.build"
 
+[project.optional-dependencies]
+test = [
+    "pytest",
+    "pytest-mock",
+]
+
 [project.scripts]
 mcp-local-rag = "mcp_local_rag.main:mcp.run"
 
 [tool.hatch.build.targets.sdist]
 include = ["embedder/*", "utils/*"]
+
+[tool.pytest.ini_options]
+pythonpath = [
+  "src"
+]

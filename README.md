@@ -11,7 +11,7 @@ flowchart TD
     B -->|2.Sends Query| C[mcp-local-rag Tool]
     
     subgraph mcp-local-rag Processing
-    C -->|Search DuckDuckGo| D[Fetch 10 search results]
+    C -->|Web Search (DDG or SearxNG)| D[Fetch 10 search results]
     D -->|Fetch Embeddings| E[Embeddings from Google's MediaPipe Text Embedder]
     E -->|Compute Similarity| F[Rank Entries Against Query]
     F -->|Select top k results| G[Context Extraction from URL]
@@ -45,7 +45,7 @@ Add this to your MCP server configuration:
         "args": [
           "--python=3.10",
           "--from",
-          "git+https://github.com/nkapila6/mcp-local-rag",
+          "git+https://github.com/arbal/mcp-local-rag-searxng",
           "mcp-local-rag"
         ]
       }
@@ -68,12 +68,44 @@ Add this to your MCP server configuration:
         "--init",
         "-e",
         "DOCKER_CONTAINER=true",
-        "ghcr.io/nkapila6/mcp-local-rag:latest"
+        "ghcr.io/arbal/mcp-local-rag-searxng:latest"
       ]
     }
   }
 }
 ```
+
+# Configuration
+This tool can be configured using environment variables. You can set them in your shell, or if using Docker, pass them with the `-e` flag (e.g., `docker run -e SEARXNG_BASE_URL=...`).
+
+## Search Provider
+You can choose between DuckDuckGo (default) and a self-hosted SearxNG instance.
+
+| Variable | Description | Default |
+| --- | --- | --- |
+| `SEARCH_PROVIDER` | The search provider to use. Can be `ddg`, `searxng`, or `auto`. In `auto` mode, SearxNG is preferred if `SEARXNG_BASE_URL` is set and healthy, otherwise DDG is used. | `auto` |
+| `SEARXNG_BASE_URL` | The base URL of your SearxNG instance (e.g., `https://search.example.com`). **Required to enable SearxNG.** | (none) |
+| `SEARXNG_ENGINES` | (Optional) Comma-separated list of SearxNG engines to use (e.g., `duckduckgo,bing`). | (none) |
+| `SEARXNG_CATEGORIES` | (Optional) Comma-separated list of SearxNG categories (e.g., `general,it`). | (none) |
+| `SEARXNG_LANGUAGE` | (Optional) Language for the search query (e.g., `en-US`). | (none) |
+| `SEARXNG_SAFERSEARCH`| (Optional) Safe search level: `0` (off), `1` (moderate), `2` (strict). | (none) |
+| `SEARCH_TIMEOUT_MS` | Timeout for search requests in milliseconds. | `8000` |
+| `SEARCH_RETRIES` | Number of times to retry a failing SearxNG query before falling back to DDG. | `1` |
+| `SEARCH_LOG_PROVIDER_CHOICE` | Whether to log the chosen search provider for each query. | `true` |
+
+### Example `.env` for SearxNG
+```
+SEARCH_PROVIDER=searxng
+SEARXNG_BASE_URL=https://search.example.com
+SEARXNG_LANGUAGE=en-US
+SEARXNG_SAFERSEARCH=1
+SEARXNG_CATEGORIES=general,it
+SEARXNG_ENGINES=duckduckgo,bing
+```
+
+### Fallback Behavior
+- If `SEARCH_PROVIDER` is `auto` (or unset), the tool will use SearxNG if `SEARXNG_BASE_URL` is configured and the instance is healthy. If not, it will silently fall back to DuckDuckGo.
+- If `SEARCH_PROVIDER` is `searxng`, the tool will try to use it. If the instance is unhealthy at startup or a query fails, it will log a warning and fall back to DuckDuckGo for the specific request.
 
 # Security audits
 MseeP does security audits on every MCP server, you can see the security audit of this MCP server by clicking [here](https://mseep.ai/app/nkapila6-mcp-local-rag).
